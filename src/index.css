@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Modern Architectural Atelier Palette: Cool Porcelain + Peacock Slate + Burnished Brass */
+  --color-canvas: #f5f7f8;
+  --color-surface: #ffffff;
+  --color-surface-muted: #edf1f3;
+  --color-ink: #0f1c22;
+  --color-ink-muted: #4b5d66;
+  --color-ink-subtle: #6a7c85;
+  --color-line: #dce3e7;
+  --color-line-strong: #c2ccd2;
+
+  --color-obsidian: #0b1b21;
+  --color-obsidian-soft: #122a33;
+  --color-accent: #0d4a52;
+  --color-accent-hover: #09373d;
+  --color-brass: #b8863b;
+  --color-brass-soft: #d4ab6a;
+  --color-brass-tint: #f4efe6;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  button, a, select, input, textarea {
+    outline-color: var(--color-accent);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Subtle architectural weave texture used on obsidian showcase panels */
+.weave-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(212, 171, 106, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(212, 171, 106, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.weave-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(13, 74, 82, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(13, 74, 82, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+@keyframes silk-sway {
+  0%, 100% { transform: translateX(0px) skewX(0deg); }
+  50% { transform: translateX(2.5px) skewX(-0.35deg); }
+}
+
+.animate-silk-sway {
+  animation: silk-sway 5.5s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+@keyframes zari-sheen {
+  0% { transform: translateX(-120%) skewX(-18deg); opacity: 0; }
+  35% { opacity: 0.45; }
+  65% { opacity: 0.45; }
+  100% { transform: translateX(220%) skewX(-18deg); opacity: 0; }
+}
+
+.animate-zari-sheen {
+  animation: zari-sheen 4.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-silk-sway,
+  .animate-zari-sheen {
+    animation: none;
+  }
+}
+
+/* Print styles for Craft Spec Sheet */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #spec-sheet-printable,
+  #spec-sheet-printable * {
+    visibility: visible;
+  }
+  #spec-sheet-printable {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding: 24px;
+    background: white;
+    box-shadow: none;
+    border: none;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

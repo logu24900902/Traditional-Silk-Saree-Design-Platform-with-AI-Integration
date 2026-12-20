@@ -1,0 +1,455 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------
+    // Global Safety Net (Default Deny)
+    // ------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Hardened Global Helpers
+    // ------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isPrimaryFounder() {
+      return isVerifiedUser() && request.auth.token.email == 'logu3912@gmail.com';
+    }
+
+    function isFounder() {
+      return isPrimaryFounder() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidHex(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 5 && val.size() <= 160 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints
+    // ------------------------------------------------------------------
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'role', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'name', 'role', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && isValidEmail(data.email)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.role in ['founder', 'co_admin']
+        && data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidUserProfile(data, expectedUid) {
+      return data.keys().hasAll(['userId', 'displayName', 'accountRole', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'displayName', 'accountRole', 'city', 'createdAt', 'updatedAt'])
+        && data.userId == expectedUid
+        && isValidId(data.userId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.accountRole in ['customer', 'weaver']
+        && (!('city' in data) || (data.city is string && data.city.size() <= 80))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserPrivateInfo(data) {
+      return data.keys().hasAll(['email', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'phone', 'shippingAddress', 'updatedAt'])
+        && isValidEmail(data.email)
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 24))
+        && (!('shippingAddress' in data) || (data.shippingAddress is string && data.shippingAddress.size() <= 300))
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWeaver(data) {
+      return data.keys().hasAll(['weaverId', 'name', 'cluster', 'specialty', 'yearsExperience', 'loomCount', 'completedSarees', 'verified', 'bio', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['weaverId', 'name', 'cluster', 'specialty', 'yearsExperience', 'loomCount', 'completedSarees', 'verified', 'bio', 'ownerUid', 'createdAt', 'updatedAt'])
+        && isValidId(data.weaverId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.cluster is string && data.cluster.size() >= 2 && data.cluster.size() <= 80
+        && data.specialty is string && data.specialty.size() >= 2 && data.specialty.size() <= 120
+        && data.yearsExperience is number && data.yearsExperience >= 0 && data.yearsExperience <= 80
+        && data.loomCount is number && data.loomCount >= 1 && data.loomCount <= 500
+        && data.completedSarees is number && data.completedSarees >= 0 && data.completedSarees <= 100000
+        && data.verified is bool
+        && data.bio is string && data.bio.size() >= 1 && data.bio.size() <= 400
+        && (!('ownerUid' in data) || isValidId(data.ownerUid))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSareeDesign(data) {
+      return data.keys().hasAll([
+          'designId', 'ownerId', 'name', 'fabricId',
+          'warpHex', 'weftHex', 'borderHex', 'palluHex',
+          'zariId', 'borderStyle', 'borderWidth',
+          'motifId', 'motifDensity', 'palluStyle', 'kuchuStyle', 'blouseStyle', 'drapeStyle',
+          'estimatedPrice', 'weavingDays', 'weightGrams', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'designId', 'ownerId', 'name', 'fabricId',
+          'warpHex', 'weftHex', 'borderHex', 'palluHex',
+          'zariId', 'borderStyle', 'borderWidth',
+          'motifId', 'motifDensity', 'palluStyle', 'kuchuStyle', 'blouseStyle', 'drapeStyle',
+          'estimatedPrice', 'weavingDays', 'weightGrams', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.designId)
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.fabricId is string && data.fabricId.size() >= 1 && data.fabricId.size() <= 64
+        && isValidHex(data.warpHex)
+        && isValidHex(data.weftHex)
+        && isValidHex(data.borderHex)
+        && isValidHex(data.palluHex)
+        && data.zariId is string && data.zariId.size() >= 1 && data.zariId.size() <= 64
+        && data.borderStyle is string && data.borderStyle.size() >= 1 && data.borderStyle.size() <= 64
+        && data.borderWidth in ['narrow', 'classic', 'grand', 'bridal']
+        && data.motifId is string && data.motifId.size() >= 1 && data.motifId.size() <= 64
+        && data.motifDensity in ['minimal', 'classic', 'rich', 'allover']
+        && data.palluStyle is string && data.palluStyle.size() >= 1 && data.palluStyle.size() <= 64
+        && data.kuchuStyle is string && data.kuchuStyle.size() >= 1 && data.kuchuStyle.size() <= 64
+        && data.blouseStyle is string && data.blouseStyle.size() >= 1 && data.blouseStyle.size() <= 64
+        && data.drapeStyle in ['nivi', 'seedha', 'royal']
+        && data.estimatedPrice is number && data.estimatedPrice >= 1000 && data.estimatedPrice <= 5000000
+        && data.weavingDays is number && data.weavingDays >= 1 && data.weavingDays <= 365
+        && data.weightGrams is number && data.weightGrams >= 100 && data.weightGrams <= 2500
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCommissionOrder(data) {
+      return data.keys().hasAll([
+          'orderId', 'customerId', 'weaverId', 'weaverName',
+          'designId', 'designName', 'fabricName',
+          'totalPrice', 'weavingDays', 'stage', 'status',
+          'customerName', 'city', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'customerId', 'weaverId', 'weaverName',
+          'designId', 'designName', 'fabricName',
+          'totalPrice', 'weavingDays', 'stage', 'status',
+          'customerName', 'city', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.orderId)
+        && isValidId(data.customerId)
+        && isValidId(data.weaverId)
+        && data.weaverName is string && data.weaverName.size() >= 2 && data.weaverName.size() <= 80
+        && isValidId(data.designId)
+        && data.designName is string && data.designName.size() >= 2 && data.designName.size() <= 100
+        && data.fabricName is string && data.fabricName.size() >= 2 && data.fabricName.size() <= 100
+        && data.totalPrice is number && data.totalPrice >= 1000 && data.totalPrice <= 5000000
+        && data.weavingDays is number && data.weavingDays >= 1 && data.weavingDays <= 365
+        && data.stage in ['confirmed', 'yarn_dyed', 'on_loom', 'quality_check', 'delivered']
+        && data.status in ['active', 'delivered', 'cancelled']
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatThread(data) {
+      return data.keys().hasAll([
+          'threadId', 'customerId', 'customerName',
+          'weaverId', 'weaverName', 'lastMessage', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'threadId', 'customerId', 'customerName',
+          'weaverId', 'weaverName', 'designRefName', 'lastMessage', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.threadId)
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80
+        && isValidId(data.weaverId)
+        && data.weaverName is string && data.weaverName.size() >= 1 && data.weaverName.size() <= 80
+        && (!('designRefName' in data) || (data.designRefName is string && data.designRefName.size() <= 100))
+        && data.lastMessage is string && data.lastMessage.size() <= 400
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['messageId', 'senderId', 'senderName', 'senderRole', 'body', 'createdAt'])
+        && data.keys().hasOnly(['messageId', 'senderId', 'senderName', 'senderRole', 'body', 'createdAt'])
+        && isValidId(data.messageId)
+        && isValidId(data.senderId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && data.senderRole in ['customer', 'weaver', 'founder']
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 800
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidHouseSettings(data) {
+      return data.keys().hasAll(['announcement', 'founderMessage', 'dispatchLeadWeeks', 'acceptingCommissions', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['announcement', 'founderMessage', 'dispatchLeadWeeks', 'acceptingCommissions', 'updatedAt', 'updatedBy'])
+        && data.announcement is string && data.announcement.size() <= 240
+        && data.founderMessage is string && data.founderMessage.size() <= 500
+        && data.dispatchLeadWeeks is number && data.dispatchLeadWeeks >= 1 && data.dispatchLeadWeeks <= 52
+        && data.acceptingCommissions is bool
+        && isValidTimestamp(data.updatedAt)
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128;
+    }
+
+    // ------------------------------------------------------------------
+    // /admins/{adminId} — Strictly Primary Founder Managed
+    // ------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && (adminId == request.auth.uid || isFounder());
+      allow list: if isFounder();
+      allow create: if isPrimaryFounder()
+        && isValidId(adminId)
+        && isValidAdminRecord(incoming())
+        && incoming().uid == adminId
+        && incoming().grantedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isPrimaryFounder()
+        && isValidId(adminId)
+        && isValidAdminRecord(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'email']);
+      allow delete: if isPrimaryFounder() && isValidId(adminId) && adminId != request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------
+    // /users/{userId} & Isolated PII /users/{userId}/private/{docId}
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (userId == request.auth.uid || isFounder());
+      allow list: if isFounder();
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'accountRole', 'city', 'updatedAt'])) ||
+          (isFounder() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'accountRole', 'city', 'updatedAt']))
+        );
+      allow delete: if isOwner(userId) || isPrimaryFounder();
+
+      match /private/{docId} {
+        allow get: if isVerifiedUser() && isValidId(userId) && isValidId(docId) && (userId == request.auth.uid || isFounder());
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && docId == 'info'
+          && isValidUserPrivateInfo(incoming())
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && docId == 'info'
+          && isValidUserPrivateInfo(incoming())
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'shippingAddress', 'updatedAt']);
+        allow delete: if isOwner(userId) || isPrimaryFounder();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // /weavers/{weaverId} — Public artisan directory, Founder governed
+    // ------------------------------------------------------------------
+    match /weavers/{weaverId} {
+      allow get: if isValidId(weaverId);
+      allow list: if true;
+      allow create: if isFounder()
+        && isValidId(weaverId)
+        && isValidWeaver(incoming())
+        && incoming().weaverId == weaverId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(weaverId)
+        && isValidWeaver(incoming())
+        && incoming().weaverId == existing().weaverId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isFounder() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'cluster', 'specialty', 'yearsExperience', 'loomCount', 'completedSarees', 'verified', 'bio', 'ownerUid', 'updatedAt'])) ||
+          ('ownerUid' in existing() && existing().ownerUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['bio', 'loomCount', 'updatedAt']))
+        );
+      allow delete: if isFounder() && isValidId(weaverId);
+    }
+
+    // ------------------------------------------------------------------
+    // /designs/{designId} — Vault custom designs scoped to owner
+    // ------------------------------------------------------------------
+    match /designs/{designId} {
+      allow get: if isVerifiedUser() && isValidId(designId) && (existing().ownerId == request.auth.uid || isFounder());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isFounder());
+      allow create: if isVerifiedUser()
+        && isValidId(designId)
+        && isValidSareeDesign(incoming())
+        && incoming().designId == designId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(designId)
+        && isValidSareeDesign(incoming())
+        && incoming().designId == existing().designId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().ownerId == request.auth.uid || isFounder())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'fabricId', 'warpHex', 'weftHex', 'borderHex', 'palluHex',
+          'zariId', 'borderStyle', 'borderWidth', 'motifId', 'motifDensity',
+          'palluStyle', 'kuchuStyle', 'blouseStyle', 'drapeStyle',
+          'estimatedPrice', 'weavingDays', 'weightGrams', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(designId) && (existing().ownerId == request.auth.uid || isFounder());
+    }
+
+    // ------------------------------------------------------------------
+    // /orders/{orderId} — Bespoke commissions with terminal lock
+    // ------------------------------------------------------------------
+    match /orders/{orderId} {
+      allow get: if isVerifiedUser() && isValidId(orderId) && (existing().customerId == request.auth.uid || isFounder());
+      allow list: if isVerifiedUser() && (resource.data.customerId == request.auth.uid || isFounder());
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidCommissionOrder(incoming())
+        && incoming().orderId == orderId
+        && incoming().customerId == request.auth.uid
+        && incoming().stage == 'confirmed'
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidCommissionOrder(incoming())
+        && incoming().orderId == existing().orderId
+        && incoming().customerId == existing().customerId
+        && incoming().weaverId == existing().weaverId
+        && incoming().designId == existing().designId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isFounder() && incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'status', 'weaverId', 'weaverName', 'notes', 'updatedAt'])) ||
+          (
+            existing().customerId == request.auth.uid &&
+            existing().status == 'active' &&
+            existing().stage == 'confirmed' &&
+            incoming().status == 'cancelled' &&
+            incoming().stage == 'confirmed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+          )
+        );
+      allow delete: if isPrimaryFounder() && isValidId(orderId);
+    }
+
+    // ------------------------------------------------------------------
+    // /threads/{threadId} & /threads/{threadId}/messages/{messageId}
+    // ------------------------------------------------------------------
+    match /threads/{threadId} {
+      allow get: if isVerifiedUser() && isValidId(threadId) && (existing().customerId == request.auth.uid || isFounder());
+      allow list: if isVerifiedUser() && (resource.data.customerId == request.auth.uid || isFounder());
+      allow create: if isVerifiedUser()
+        && isValidId(threadId)
+        && isValidChatThread(incoming())
+        && incoming().threadId == threadId
+        && incoming().customerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(threadId)
+        && isValidChatThread(incoming())
+        && incoming().threadId == existing().threadId
+        && incoming().customerId == existing().customerId
+        && incoming().weaverId == existing().weaverId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().customerId == request.auth.uid || isFounder())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'designRefName', 'updatedAt']);
+      allow delete: if isFounder() && isValidId(threadId);
+
+      match /messages/{messageId} {
+        function canAccessParentThread() {
+          return isFounder() || (
+            isVerifiedUser() &&
+            get(/databases/$(database)/documents/threads/$(threadId)).data.customerId == request.auth.uid
+          );
+        }
+
+        allow get: if isValidId(threadId) && isValidId(messageId) && canAccessParentThread();
+        allow list: if isValidId(threadId) && canAccessParentThread();
+        allow create: if isVerifiedUser()
+          && isValidId(threadId)
+          && isValidId(messageId)
+          && isValidChatMessage(incoming())
+          && incoming().messageId == messageId
+          && incoming().senderId == request.auth.uid
+          && incoming().createdAt == request.time
+          && canAccessParentThread()
+          && (
+            (isFounder() && incoming().senderRole in ['founder', 'weaver']) ||
+            (!isFounder() && incoming().senderRole == 'customer')
+          );
+        allow update: if false;
+        allow delete: if isFounder() && isValidId(threadId) && isValidId(messageId);
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // /houseSettings/{settingId} — Public read, Founder write only
+    // ------------------------------------------------------------------
+    match /houseSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create: if isFounder()
+        && settingId == 'public'
+        && isValidHouseSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isFounder()
+        && settingId == 'public'
+        && isValidHouseSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['announcement', 'founderMessage', 'dispatchLeadWeeks', 'acceptingCommissions', 'updatedAt', 'updatedBy']);
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized Founder or delegated studio administrator allowed to manage the Founder Console.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["founder", "co_admin"] },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "role", "grantedBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Non-PII public profile record for a customer or weaver account.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "accountRole": { "type": "string", "enum": ["customer", "weaver"] },
+        "city": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "accountRole", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Strictly isolated PII document for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 24 },
+        "shippingAddress": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "updatedAt"]
+    },
+    "Weaver": {
+      "title": "Weaver",
+      "description": "Verified master handloom weaver artisan studio listing (no personal PII).",
+      "type": "object",
+      "properties": {
+        "weaverId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "cluster": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "specialty": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "yearsExperience": { "type": "number" },
+        "loomCount": { "type": "number" },
+        "completedSarees": { "type": "number" },
+        "verified": { "type": "boolean" },
+        "bio": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["weaverId", "name", "cluster", "specialty", "yearsExperience", "loomCount", "completedSarees", "verified", "bio", "createdAt", "updatedAt"]
+    },
+    "SareeDesign": {
+      "title": "SareeDesign",
+      "description": "Custom bespoke saree specification saved in the customer vault.",
+      "type": "object",
+      "properties": {
+        "designId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "fabricId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "warpHex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "maxLength": 7 },
+        "weftHex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "maxLength": 7 },
+        "borderHex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "maxLength": 7 },
+        "palluHex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "maxLength": 7 },
+        "zariId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "borderStyle": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "borderWidth": { "type": "string", "enum": ["narrow", "classic", "grand", "bridal"] },
+        "motifId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "motifDensity": { "type": "string", "enum": ["minimal", "classic", "rich", "allover"] },
+        "palluStyle": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "kuchuStyle": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "blouseStyle": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "drapeStyle": { "type": "string", "enum": ["nivi", "seedha", "royal"] },
+        "estimatedPrice": { "type": "number" },
+        "weavingDays": { "type": "number" },
+        "weightGrams": { "type": "number" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["designId", "ownerId", "name", "fabricId", "warpHex", "weftHex", "borderHex", "palluHex", "zariId", "borderStyle", "borderWidth", "motifId", "motifDensity", "palluStyle", "kuchuStyle", "blouseStyle", "drapeStyle", "estimatedPrice", "weavingDays", "weightGrams", "createdAt", "updatedAt"]
+    },
+    "CommissionOrder": {
+      "title": "CommissionOrder",
+      "description": "Confirmed bespoke saree commission with 5-stage weaving-to-doorstep tracking.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weaverId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weaverName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "designId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "designName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "fabricName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "totalPrice": { "type": "number" },
+        "weavingDays": { "type": "number" },
+        "stage": { "type": "string", "enum": ["confirmed", "yarn_dyed", "on_loom", "quality_check", "delivered"] },
+        "status": { "type": "string", "enum": ["active", "delivered", "cancelled"] },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "customerId", "weaverId", "weaverName", "designId", "designName", "fabricName", "totalPrice", "weavingDays", "stage", "status", "customerName", "city", "createdAt", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Direct consultation thread between a customer and a verified master weaver.",
+      "type": "object",
+      "properties": {
+        "threadId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "weaverId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weaverName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "designRefName": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "lastMessage": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["threadId", "customerId", "customerName", "weaverId", "weaverName", "lastMessage", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Single message inside a customer-weaver consultation thread.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "senderRole": { "type": "string", "enum": ["customer", "weaver", "founder"] },
+        "body": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["messageId", "senderId", "senderName", "senderRole", "body", "createdAt"]
+    },
+    "HouseSettings": {
+      "title": "HouseSettings",
+      "description": "Founder-managed public studio announcement and commission availability.",
+      "type": "object",
+      "properties": {
+        "announcement": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "founderMessage": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "dispatchLeadWeeks": { "type": "number" },
+        "acceptingCommissions": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["announcement", "founderMessage", "dispatchLeadWeeks", "acceptingCommissions", "updatedAt", "updatedBy"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "AdminRecord" },
+      "description": "Authorized Founder and co-admin registry enforced by Firestore rules."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Public-safe user profile without PII."
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "UserPrivateInfo" },
+      "description": "Isolated private PII document readable only by owner or Founder."
+    },
+    "/weavers/{weaverId}": {
+      "schema": { "$ref": "Weaver" },
+      "description": "Verified master handloom weaver directory."
+    },
+    "/designs/{designId}": {
+      "schema": { "$ref": "SareeDesign" },
+      "description": "Customer custom bespoke saree designs saved to their Vault."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "CommissionOrder" },
+      "description": "Bespoke saree commission orders with 5-stage tracking."
+    },
+    "/threads/{threadId}": {
+      "schema": { "$ref": "ChatThread" },
+      "description": "Direct consultation threads between customers and weavers."
+    },
+    "/threads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "ChatMessage" },
+      "description": "Consultation messages scoped to parent thread participants and Founder."
+    },
+    "/houseSettings/{settingId}": {
+      "schema": { "$ref": "HouseSettings" },
+      "description": "Studio-wide public settings writable only by authorized Founder."
+    }
+  }
+}
